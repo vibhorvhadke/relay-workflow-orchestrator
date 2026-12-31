@@ -3,3 +3,7 @@ __pycache__/
 *.sqlite
 *.sqlite3
 *.db
+
+.idea/
+*.iml
+target/
