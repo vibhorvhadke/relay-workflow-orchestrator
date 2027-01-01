@@ -36,4 +36,9 @@ public class WorkflowController {
     public List<WorkflowSummary> list() {
         return service.list().stream().map(WorkflowSummary::from).toList();
     }
+
+    @PostMapping("/{workflowId}/publish")
+    public WorkflowSummary publish(@PathVariable String workflowId) {
+        return WorkflowSummary.from(service.publish(workflowId));
+    }
 }

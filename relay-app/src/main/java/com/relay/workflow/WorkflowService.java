@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import com.relay.common.ApiException;
 
@@ -14,9 +15,13 @@ import tools.jackson.databind.JsonNode;
 public class WorkflowService {
 
     private final WorkflowRepository repository;
+    private final WorkflowValidator validator;
+    private final ObjectMapper mapper;
 
-    public WorkflowService(WorkflowRepository repository) {
+    public WorkflowService(WorkflowRepository repository, WorkflowValidator validator, ObjectMapper mapper) {
         this.repository = repository;
+        this.validator = validator;
+        this.mapper = mapper;
     }
 
     @Transactional
@@ -50,5 +55,19 @@ public class WorkflowService {
                     "Field '" + field + "' is required");
         }
         return value.asString();
+    }
+    @Transactional
+    public Workflow publish(String id) {
+        Workflow wf = repository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "workflow_not_found",
+                        "Workflow '" + id + "' not found"));
+
+        if (Workflow.PUBLISHED.equals(wf.getStatus())) {
+            return wf; // already published: frozen, nothing to do
+        }
+
+        validator.validate(mapper.readTree(wf.getDefinition()));
+        wf.setStatus(Workflow.PUBLISHED);
+        return wf;
     }
 }
